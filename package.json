@@ -1,0 +1,31 @@
+{
+  "name": "ai-coded-badge",
+  "version": "0.0.0",
+  "private": true,
+  "homepage": "https://egpl.dev/ai-coded-badge/",
+  "repository": "https://github.com/eggplants/ai-coded-badge",
+  "type": "module",
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "check": "tsc --noEmit",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
+    "knip": "knip",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "preview": "bun scripts/preview.ts",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "anafanafo": "^2.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "knip": "^6.55.0",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "typescript": "^7.1.1-rc"
+  }
+}

@@ -1,0 +1,17 @@
+# Dependencies and build output
+node_modules
+_site
+
+# Logs
+*.log
+coverage/
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.swp
+
+# AI agent worktrees
+.claude/worktrees/

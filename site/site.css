@@ -1,0 +1,371 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f6f3ec, #15171b);
+  --surface: light-dark(#fffdf8, #1d2026);
+  --border: light-dark(#e4dac8, #30343d);
+  --text: light-dark(#2b2a27, #e8e6e1);
+  --muted: light-dark(#6c675d, #a29d93);
+  --accent: light-dark(#2f6fd6, #80aaf2);
+  --accent-soft: light-dark(#e4edfb, #243149);
+  --danger: light-dark(#b3261e, #f2a29c);
+  --shadow: light-dark(rgb(60 48 24 / 6%), transparent);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+  accent-color: var(--accent);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Rows and cards are hidden while filtering, whatever their display is */
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  font-size: 16px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+code,
+pre {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.site {
+  max-width: 1240px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 64px 16px 32px;
+  display: flex;
+  flex-direction: column;
+}
+
+.site > main {
+  flex: 1;
+}
+
+.site-header {
+  margin-bottom: 32px;
+}
+
+.site-header h1 {
+  margin: 0 0 8px;
+  font-size: clamp(2rem, 6vw, 2.75rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.site-header p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.label {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ---- how to use a badge */
+
+.usage {
+  margin-bottom: 24px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.usage p {
+  margin: 0 0 8px;
+}
+
+.usage img {
+  display: block;
+}
+
+.usage pre {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+}
+
+.usage :not(pre) > code {
+  padding: 1px 5px;
+  background: var(--accent-soft);
+  border-radius: 4px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* ---- filter and copy format: they need scripts */
+
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  margin: 0 -16px 16px;
+  padding: 10px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+@media (scripting: none) {
+  .toolbar {
+    display: none;
+  }
+}
+
+.filter {
+  flex: 1 1 260px;
+}
+
+.filter input {
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9375rem;
+}
+
+.formats {
+  display: flex;
+  align-items: center;
+  font-size: 0.875rem;
+}
+
+.formats > span {
+  margin-right: 10px;
+  color: var(--muted);
+}
+
+/* The radio buttons are drawn as one segmented control */
+.formats label {
+  min-height: 36px;
+  padding: 4px 14px;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.formats label + label {
+  margin-left: -1px;
+}
+
+.formats label:first-of-type {
+  border-radius: 8px 0 0 8px;
+}
+
+.formats label:last-of-type {
+  border-radius: 0 8px 8px 0;
+}
+
+.formats input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.formats label:has(:checked) {
+  position: relative;
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.formats label:has(:focus-visible) {
+  position: relative;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- the badges, a card per service */
+
+.services {
+  columns: 2 520px;
+  column-gap: 16px;
+}
+
+.service {
+  break-inside: avoid;
+  margin-bottom: 16px;
+  padding: 16px 18px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow:
+    0 1px 2px var(--shadow),
+    0 6px 20px var(--shadow);
+}
+
+.service h2 {
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+
+.vendor {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.badges {
+  margin: 0 -4px;
+  padding: 0;
+  list-style: none;
+}
+
+/* --cell is the width of the card's widest badge: where two columns do not fit, a row wraps */
+.badges li {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(0, var(--cell)));
+  gap: 0 8px;
+}
+
+/* A link without scripts, a button with them. 20px of badge and the padding make a 28px target. */
+.badge {
+  justify-self: start;
+  max-width: 100%;
+  margin: 0;
+  padding: 4px;
+  display: block;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  line-height: 0;
+  cursor: pointer;
+}
+
+.badge img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.badge:hover {
+  background: var(--accent-soft);
+}
+
+.badge[data-copied] {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+
+.badge[data-failed] {
+  outline: 2px solid var(--danger);
+  outline-offset: 0;
+}
+
+.empty {
+  margin: 32px 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---- what a click did: shown, and announced as role="status" */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 2;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 8px 16px;
+  translate: -50% 0;
+  background: var(--text);
+  border-radius: 999px;
+  color: var(--bg);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  /* Hidden by opacity: display or visibility would keep it from being announced */
+  opacity: 0;
+  pointer-events: none;
+}
+
+.toast[data-shown] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    transition:
+      opacity 0.15s,
+      translate 0.15s;
+    translate: -50% 8px;
+  }
+
+  .toast[data-shown] {
+    translate: -50% 0;
+  }
+}
+
+.site-footer {
+  margin-top: 40px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.site-footer p {
+  margin: 0 0 8px;
+}
+
+.site-footer a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 3px;
+}

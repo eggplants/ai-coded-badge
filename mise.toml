@@ -1,0 +1,61 @@
+[settings]
+minimum_release_age = "7d"
+
+[tools]
+bun = "1.4"
+ghalint = "latest"
+node = "24"
+pinact = "latest"
+
+[tasks.install]
+description = "Install dependencies and the git pre-commit hook"
+run = ["bun install --frozen-lockfile", "mise generate git-pre-commit -w"]
+
+[tasks.build]
+description = "Render every badge in badges.yaml and the top page into _site/"
+run = "bun run build"
+
+[tasks.preview]
+description = "Build the site and serve _site/ at http://localhost:4000"
+depends = ["build"]
+run = "bun run preview"
+
+[tasks.test]
+description = "Run the tests"
+run = "bun test"
+
+[tasks.fmt]
+description = "Format"
+run = "bun run fmt"
+
+[tasks."fmt:check"]
+description = "Check formatting"
+run = "bun run fmt:check"
+
+[tasks.lint]
+description = "Lint, with type-aware rules"
+run = "bun run lint"
+
+[tasks.check]
+description = "Type check"
+run = "bun run check"
+
+[tasks.knip]
+description = "Find unused files, exports and dependencies"
+run = "bun run knip"
+
+[tasks.ghalint]
+description = "Lint the GitHub Actions workflows"
+run = "ghalint run"
+
+[tasks.pin]
+description = "Pin GitHub Actions to commit SHAs"
+run = "pinact run -u --min-age 7"
+
+[tasks.pre-commit]
+description = "Format, then run every check"
+depends = ["fmt", "lint", "check", "knip", "ghalint", "test"]
+
+[tasks.ci]
+description = "Run every check without changing files, then build the site"
+depends = ["fmt:check", "lint", "check", "knip", "ghalint", "test", "build"]
