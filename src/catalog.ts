@@ -1,4 +1,4 @@
-// badges.yaml: the labels, and the services with their colours, logos and models.
+// badges.yaml: the labels, and groups of services with their colours, logos and models.
 
 import { z } from 'zod'
 import { parseLogo } from './logo.ts'
@@ -48,15 +48,36 @@ const Service = z.strictObject({
   logo: logo.optional(),
   models: z.array(Model).superRefine(unique('model')).default([]),
 })
+const Group = z.strictObject({ title: text, services: z.array(Service).min(1) })
 const Catalog = z.strictObject({
   labels: z.array(Label).min(1).superRefine(unique('label')),
-  services: z.array(Service).min(1).superRefine(unique('service')),
+  groups: z
+    .array(Group)
+    .min(1)
+    .superRefine((groups, ctx) => {
+      // The group is not part of a badge's path: an id names one service among them all
+      const seen = new Set<string>()
+      for (const [g, group] of groups.entries()) {
+        for (const [s, service] of group.services.entries()) {
+          if (seen.has(service.id)) {
+            const path = [g, 'services', s, 'id']
+            ctx.addIssue({ code: 'custom', message: 'service id is repeated', path })
+          }
+          seen.add(service.id)
+        }
+      }
+    }),
 })
 
 export type Label = z.infer<typeof Label>
 export type Model = z.infer<typeof Model>
 export type Service = z.infer<typeof Service>
+export type Group = z.infer<typeof Group>
 export type Catalog = z.infer<typeof Catalog>
+
+/** The services of every group, in the order of the catalog. */
+export const servicesOf = (catalog: Catalog): Service[] =>
+  catalog.groups.flatMap(group => group.services)
 
 /** Validates the content of badges.yaml, or throws an Error that lists what is wrong and where. */
 export function parseCatalog(yaml: string): Catalog {

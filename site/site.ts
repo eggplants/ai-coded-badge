@@ -100,6 +100,9 @@ function applyFilter() {
     }
     service.hidden = !any
   }
+  for (const group of document.querySelectorAll<HTMLElement>('.group')) {
+    group.hidden = !group.querySelector('.service:not([hidden])')
+  }
   if (empty) empty.hidden = matches > 0
 }
 

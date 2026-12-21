@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/eggplants/ai-coded-badge/actions/workflows/ci.yml/badge.svg)](https://github.com/eggplants/ai-coded-badge/actions/workflows/ci.yml)
 [![Coded With Claude](https://egpl.dev/ai-coded-badge/with/claude.svg)](https://egpl.dev/ai-coded-badge/)
+![Coded With Claude Code](https://egpl.dev/ai-coded-badge/with/claude-code.svg)
 
 Badges that say which AI coded a project
 

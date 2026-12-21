@@ -229,6 +229,10 @@ pre {
 
 /* ---- the badges, a card per service */
 
+.group {
+  margin-bottom: 16px;
+}
+
 .services {
   columns: 2 520px;
   column-gap: 16px;
@@ -246,7 +250,7 @@ pre {
     0 6px 20px var(--shadow);
 }
 
-.service h2 {
+.service h3 {
   margin: 0 0 8px;
   font-size: 1.125rem;
   line-height: 1.4;
@@ -263,6 +267,21 @@ pre {
   margin: 0 -4px;
   padding: 0;
   list-style: none;
+}
+
+/* Services without models, a row each: the card is as wide as the page, and its rows take the columns */
+.service.plain {
+  column-span: all;
+  padding-top: 14px;
+}
+
+.service.plain .badges {
+  columns: 2 520px;
+  column-gap: 16px;
+}
+
+.service.plain li {
+  break-inside: avoid;
 }
 
 /* --cell is the width of the card's widest badge: where two columns do not fit, a row wraps */

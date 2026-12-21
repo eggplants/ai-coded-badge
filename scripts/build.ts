@@ -8,7 +8,7 @@
 
 import path from 'node:path'
 import pkg from '../package.json'
-import { loadCatalog } from '../src/catalog.ts'
+import { loadCatalog, servicesOf } from '../src/catalog.ts'
 import { buildSite } from '../src/site.ts'
 
 const root = path.resolve(import.meta.dir, '..')
@@ -22,10 +22,11 @@ try {
     siteUrl: process.env.SITE_URL ?? pkg.homepage,
     repository: pkg.repository,
   })
-  const models = catalog.services.reduce((count, service) => count + service.models.length, 0)
+  const services = servicesOf(catalog)
+  const models = services.reduce((count, service) => count + service.models.length, 0)
   console.log(
     `==> _site/ (${badges.length} badges: ${catalog.labels.length} labels x ` +
-      `${catalog.services.length} services and ${models} models)`,
+      `${services.length} services and ${models} models)`,
   )
 } catch (error) {
   console.error(error instanceof Error ? error.message : error)

@@ -1,35 +1,44 @@
 import { describe, expect, test } from 'bun:test'
 import path from 'node:path'
-import { loadCatalog, parseCatalog } from '../src/catalog.ts'
+import { loadCatalog, parseCatalog, servicesOf } from '../src/catalog.ts'
 
 const LOGO = '<svg viewBox="0 0 24 24"><path d="M0 0h24v24z"/></svg>'
+const LABELS = '  - { id: by, text: Coded By }'
 
-const catalog = (services: string, labels = '  - { id: by, text: Coded By }') =>
-  `labels:\n${labels}\nservices:\n${services}\n`
+const group = (services: string, title = 'Models') =>
+  `  - title: ${title}\n    services:\n${services}`
+
+const catalog = (services: string, labels = LABELS) =>
+  `labels:\n${labels}\ngroups:\n${group(services)}\n`
 
 const service = (lines: string[] = []) =>
   [
-    '  - id: claude',
-    '    name: Claude',
-    '    vendor: Anthropic',
-    "    color: '#D97757'",
+    '      - id: claude',
+    '        name: Claude',
+    '        vendor: Anthropic',
+    "        color: '#D97757'",
     ...lines,
   ].join('\n')
 
+// The same service in two groups
+const TWICE = `labels:\n${LABELS}\ngroups:\n${group(service(), 'Coding agents')}\n${group(service())}\n`
+
 describe('parseCatalog', () => {
-  test('reads labels, and services with their logo and models', () => {
-    const { labels, services } = parseCatalog(
+  test('reads labels, and groups of services with their logo and models', () => {
+    const { labels, groups } = parseCatalog(
       catalog(
         service([
-          `    logo: '${LOGO}'`,
-          '    models:',
-          '      - { id: claude-opus-5-5, name: Claude Opus 5.5 }',
+          `        logo: '${LOGO}'`,
+          '        models:',
+          '          - { id: claude-opus-5-5, name: Claude Opus 5.5 }',
         ]),
       ),
     )
     expect(labels).toEqual([{ id: 'by', text: 'Coded By' }])
-    expect(services).toHaveLength(1)
-    expect(services[0]).toMatchObject({
+    expect(groups).toHaveLength(1)
+    expect(groups[0]?.title).toBe('Models')
+    expect(groups[0]?.services).toHaveLength(1)
+    expect(groups[0]?.services[0]).toMatchObject({
       id: 'claude',
       name: 'Claude',
       vendor: 'Anthropic',
@@ -40,15 +49,21 @@ describe('parseCatalog', () => {
   })
 
   test('needs neither a logo nor models', () => {
-    const { services } = parseCatalog(catalog(service()))
-    expect(services[0]?.logo).toBeUndefined()
-    expect(services[0]?.models).toEqual([])
+    const [claude] = servicesOf(parseCatalog(catalog(service())))
+    expect(claude?.logo).toBeUndefined()
+    expect(claude?.models).toEqual([])
+  })
+
+  test('lists the services of every group in order', () => {
+    const agent = service().replace('id: claude', 'id: claude-code')
+    const yaml = `labels:\n${LABELS}\ngroups:\n${group(agent, 'Coding agents')}\n${group(service())}\n`
+    expect(servicesOf(parseCatalog(yaml)).map(({ id }) => id)).toEqual(['claude-code', 'claude'])
   })
 
   test('lets two services have a model of the same id', () => {
-    const models = ['    models:', '      - { id: large, name: Large }']
+    const models = ['        models:', '          - { id: large, name: Large }']
     const other = service(models).replace('id: claude', 'id: other')
-    expect(parseCatalog(catalog(`${service(models)}\n${other}`)).services).toHaveLength(2)
+    expect(servicesOf(parseCatalog(catalog(`${service(models)}\n${other}`)))).toHaveLength(2)
   })
 
   test.each([
@@ -58,9 +73,16 @@ describe('parseCatalog', () => {
       'label id is repeated',
     ],
     ['a repeated service', catalog(`${service()}\n${service()}`), 'service id is repeated'],
+    ['a service of two groups', TWICE, 'service id is repeated'],
     [
       'a repeated model',
-      catalog(service(['    models:', '      - { id: a, name: A }', '      - { id: a, name: B }'])),
+      catalog(
+        service([
+          '        models:',
+          '          - { id: a, name: A }',
+          '          - { id: a, name: B }',
+        ]),
+      ),
       'model id is repeated',
     ],
     [
@@ -75,14 +97,24 @@ describe('parseCatalog', () => {
       catalog(service().replace('name: Claude', 'name: "Claude\\nOpus"')),
       'one line',
     ],
-    ['a key it does not know', catalog(service(['    colour: red'])), 'colour'],
-    ['a logo that is no SVG', catalog(service(['    logo: claude.svg'])), 'one <svg'],
+    ['a key it does not know', catalog(service(['        colour: red'])), 'colour'],
+    ['a logo that is no SVG', catalog(service(['        logo: claude.svg'])), 'one <svg'],
     [
       'a logo with a script',
-      catalog(service(['    logo: \'<svg viewBox="0 0 1 1"><script/></svg>\''])),
+      catalog(service(['        logo: \'<svg viewBox="0 0 1 1"><script/></svg>\''])),
       '<script> is not allowed',
     ],
-    ['no services', 'labels:\n  - { id: by, text: Coded By }\nservices: []\n', 'services'],
+    [
+      'a group without a title',
+      catalog(service()).replace('title: Models', 'name: Models'),
+      'title',
+    ],
+    [
+      'a group without services',
+      `labels:\n${LABELS}\ngroups:\n  - { title: Models, services: [] }\n`,
+      'services',
+    ],
+    ['no groups', `labels:\n${LABELS}\ngroups: []\n`, 'groups'],
     ['no labels', catalog(service(), '  []'), 'labels'],
   ])('refuses %s', (_, yaml, message) => {
     expect(() => parseCatalog(yaml)).toThrow(message)
@@ -90,17 +122,23 @@ describe('parseCatalog', () => {
 
   test('says where a mistake is', () => {
     expect(() => parseCatalog(catalog(service().replace("'#D97757'", 'orange')))).toThrow(
-      'services[0].color',
+      'groups[0].services[0].color',
     )
+    expect(() => parseCatalog(TWICE)).toThrow('groups[1].services[0].id')
   })
 })
 
 describe('badges.yaml', () => {
   test('is valid', async () => {
-    const { labels, services } = await loadCatalog(
-      path.resolve(import.meta.dir, '..', 'badges.yaml'),
-    )
+    const { labels, groups } = await loadCatalog(path.resolve(import.meta.dir, '..', 'badges.yaml'))
     expect(labels.map(label => label.text)).toEqual(['Coded By', 'Coded With'])
+    expect(groups.map(({ title }) => title)).toEqual(['Coding agents', 'Models'])
+    const services = groups.flatMap(each => each.services)
+    expect(services.find(({ id }) => id === 'claude-code')).toMatchObject({
+      name: 'Claude Code',
+      vendor: 'Anthropic',
+      models: [],
+    })
     expect(services.find(({ id }) => id === 'claude')).toMatchObject({
       name: 'Claude',
       vendor: 'Anthropic',

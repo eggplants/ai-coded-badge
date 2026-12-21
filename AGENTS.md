@@ -18,18 +18,19 @@ Every check must pass with no warnings (`denyWarnings` in `.oxlintrc.json`).
 
 The site is static: `scripts/build.ts` writes `_site/`, and GitHub Pages serves it. Nothing runs when a badge is requested, so a badge exists only if a build made its file.
 
-- `badges.yaml`: the one source of the badges. Labels (`by`, `with`) and services, each with a colour, an optional logo and its models. Do not keep a service, model, colour or logo anywhere else.
-- `src/catalog.ts`: reads and validates `badges.yaml` with zod. Unknown keys are errors.
+- `badges.yaml`: the one source of the badges. Labels (`by`, `with`) and groups of services (`Coding agents`, `Models`), each service with a colour, an optional logo and its models. Do not keep a service, model, colour or logo anywhere else.
+- `src/catalog.ts`: reads and validates `badges.yaml` with zod. Unknown keys are errors. The id of a service is unique among all groups, since a group is no part of a badge's path.
 - `src/logo.ts`: parses a logo of `badges.yaml`. It accepts a `viewBox` and shape elements with an allowlist of attributes, and refuses the rest (scripts, styles, text, links, `url(...)`): a logo is copied into every badge of its service.
 - `src/badge.ts`: draws one badge. The size, font and spacing are those of a Shields.io flat badge: text is measured with `anafanafo` (Verdana 11px) and set with `textLength`, so a fallback font keeps the width.
 - `src/badges.ts`: the badges of a catalog and their paths, `<label>/<service>.svg` and `<label>/<service>/<model>.svg`.
-- `src/page.ts`: the top page. Each badge is a link to its file; `site/site.ts` turns the links into buttons that copy a snippet, and filters the list.
+- `src/page.ts`: the top page, a section per group. The services without models share one card, a row each; a service with models has a card of its own. Each badge is a link to its file; `site/site.ts` turns the links into buttons that copy a snippet, and filters the list.
 - `src/site.ts`: writes the badges, the page, `site/site.css` and the bundle of `site/site.ts` into an emptied `_site/`.
 
 ## Data
 
-- The models are those ranked in the Agent Index (<https://llmleaderboard.com/benchmarks/agent-index>; JSON at `/api/rank-index`, entries with `status: "ranked"`). A model's `id` is the leaderboard's `modelId`, its `name` the leaderboard's `model`, and `vendor` the leaderboard's `provider`.
-- A service is a family of models, named by what the names of its models begin with (`GPT`, not `OpenAI`). A model named exactly like its service is left out: its badge would repeat the service's.
+- The group `Coding agents` holds coding agents in wide use, as services without models. A product that ended or was renamed is not listed under its old name: Roo Code shut down in May 2026, and Windsurf became Devin Desktop. Antigravity is left out at the maintainer's request: do not add it back unasked.
+- The group `Models` holds the models ranked in the Agent Index (<https://llmleaderboard.com/benchmarks/agent-index>; JSON at `/api/rank-index`, entries with `status: "ranked"`). A model's `id` is the leaderboard's `modelId`, its `name` the leaderboard's `model`, and `vendor` the leaderboard's `provider`.
+- A service of `Models` is a family of models, named by what the names of its models begin with (`GPT`, not `OpenAI`). A model named exactly like its service is left out: its badge would repeat the service's.
 - Logos come from lobe-icons (MIT, `licenses/lobe-icons.txt`), or simple-icons (CC0) where lobe-icons has none that reads at 14px. Use the single-colour variant, drop `<title>`, `width`, `height` and `style`, and keep `fill="currentColor"`.
 - Paths of badges are public URLs that READMEs link to. Renaming the `id` of a label, service or model breaks them.
 

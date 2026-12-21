@@ -1,8 +1,8 @@
-// The top page: every badge, grouped by service. A click copies a badge as
+// The top page: every badge, by group and service. A click copies a badge as
 // Markdown, HTML or its URL (site/site.ts); without scripts, each is a link to its file.
 
 import type { SiteBadge } from './badges.ts'
-import type { Catalog, Service } from './catalog.ts'
+import { type Catalog, type Group, type Service, servicesOf } from './catalog.ts'
 import { escapeXml as escape } from './escape.ts'
 
 export interface PageOptions {
@@ -27,32 +27,66 @@ const FAVICON =
 const image = (badge: SiteBadge, lazy = true) =>
   `<img src="${escape(badge.path)}" alt="${escape(badge.title)}" width="${badge.width}" height="${badge.height}"${lazy ? ' loading="lazy"' : ''}>`
 
+// One row per name, with a badge per label
+function rows(badges: SiteBadge[]): string {
+  const byName = Map.groupBy(badges, badge => `${badge.service.id}/${badge.model?.id ?? ''}`)
+  return [...byName.values()]
+    .map(row => {
+      const { service, model } = row[0] ?? {}
+      const names = [model?.name, service?.name, service?.vendor].filter(Boolean)
+      const links = row.map(
+        badge => `<a class="badge" href="${escape(badge.path)}">${image(badge)}</a>`,
+      )
+      return `<li data-search="${escape(names.join(' ').toLowerCase())}">${links.join('')}</li>`
+    })
+    .join('\n')
+}
+
+// Rows share a column width, so that the badges of a label line up
+const cell = (badges: SiteBadge[]) =>
+  Math.max(...badges.map(badge => badge.width)) + 2 * BADGE_PADDING
+
+/** A service with models: its row, then one of each model. */
 function card(service: Service, badges: SiteBadge[]): string {
-  // One row per name: the service, then each of its models. A row has a badge per label.
-  const rows = Map.groupBy(badges, badge => badge.model?.id ?? '')
-  const items = [...rows.values()].map(row => {
-    const names = [row[0]?.model?.name, service.name, service.vendor].filter(Boolean)
-    const links = row.map(
-      badge => `<a class="badge" href="${escape(badge.path)}">${image(badge)}</a>`,
-    )
-    return `<li data-search="${escape(names.join(' ').toLowerCase())}">${links.join('')}</li>`
-  })
-  // Rows share a column width, so that the badges of a label line up
-  const cell = Math.max(...badges.map(badge => badge.width)) + 2 * BADGE_PADDING
   const vendor =
     service.vendor === service.name ? '' : ` <span class="vendor">${escape(service.vendor)}</span>`
-  return `<section class="service" style="--cell: ${cell}px">
-<h2>${escape(service.name)}${vendor}</h2>
+  return `<section class="service" style="--cell: ${cell(badges)}px">
+<h3>${escape(service.name)}${vendor}</h3>
 <ul class="badges">
-${items.join('\n')}
+${rows(badges)}
 </ul>
+</section>`
+}
+
+/** Services without models: one row each, in one card. */
+function list(badges: SiteBadge[]): string {
+  return `<div class="service plain" style="--cell: ${cell(badges)}px">
+<ul class="badges">
+${rows(badges)}
+</ul>
+</div>`
+}
+
+function section(group: Group, byService: Map<string, SiteBadge[]>): string {
+  const badgesOf = (services: Service[]) => services.flatMap(({ id }) => byService.get(id) ?? [])
+  const plain = group.services.filter(service => service.models.length === 0)
+  const cards = group.services
+    .filter(service => service.models.length > 0)
+    .map(service => card(service, badgesOf([service])))
+  if (plain.length > 0) cards.unshift(list(badgesOf(plain)))
+  return `<section class="group">
+<h2 class="label">${escape(group.title)}</h2>
+<div class="services">
+${cards.join('\n')}
+</div>
 </section>`
 }
 
 export function renderPage({ catalog, badges, siteUrl, repository }: PageOptions): string {
   const byService = Map.groupBy(badges, badge => badge.service.id)
-  const cards = catalog.services.map(service => card(service, byService.get(service.id) ?? []))
-  const models = catalog.services.reduce((count, service) => count + service.models.length, 0)
+  const sections = catalog.groups.map(group => section(group, byService))
+  const services = servicesOf(catalog)
+  const models = services.reduce((count, service) => count + service.models.length, 0)
 
   const example = badges[0]
   const label = catalog.labels.map(({ id }) => id).join('|')
@@ -92,7 +126,7 @@ export function renderPage({ catalog, badges, siteUrl, repository }: PageOptions
 ${usage}
 <search class="toolbar">
 <label class="filter"><span class="visually-hidden">Filter the badges</span>
-<input type="search" id="filter" placeholder="Filter ${catalog.services.length} services and ${models} models" autocomplete="off" spellcheck="false"></label>
+<input type="search" id="filter" placeholder="Filter ${services.length} services and ${models} models" autocomplete="off" spellcheck="false"></label>
 <div class="formats" role="radiogroup" aria-labelledby="copy-as">
 <span id="copy-as">Copy as</span>
 <label><input type="radio" name="format" value="markdown" checked>Markdown</label>
@@ -100,9 +134,7 @@ ${usage}
 <label><input type="radio" name="format" value="url">URL</label>
 </div>
 </search>
-<div class="services">
-${cards.join('\n')}
-</div>
+${sections.join('\n')}
 <p class="empty" hidden>No service or model matches.</p>
 </main>
 <footer class="site-footer">

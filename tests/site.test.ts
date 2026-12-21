@@ -14,18 +14,32 @@ const catalog = parseCatalog(`
 labels:
   - { id: by, text: Coded By }
   - { id: with, text: Coded With }
-services:
-  - id: claude
-    name: Claude
-    vendor: Anthropic
-    color: '#D97757'
-    logo: '<svg viewBox="0 0 24 24"><path d="M0 0h24v24z"/></svg>'
-    models:
-      - { id: claude-opus-5-5, name: Claude Opus 5.5 }
-  - id: q-a
-    name: Q&A <Beta>
-    vendor: Q&A <Beta>
-    color: '#FFE432'
+groups:
+  - title: Coding agents
+    services:
+      - id: claude-code
+        name: Claude Code
+        vendor: Anthropic
+        color: '#D97757'
+      - id: q-a
+        name: Q&A <Beta>
+        vendor: Q&A Inc
+        color: '#FFE432'
+  - title: Models
+    services:
+      - id: claude
+        name: Claude
+        vendor: Anthropic
+        color: '#D97757'
+        logo: '<svg viewBox="0 0 24 24"><path d="M0 0h24v24z"/></svg>'
+        models:
+          - { id: claude-opus-5-5, name: Claude Opus 5.5 }
+      - id: same
+        name: Same
+        vendor: Same
+        color: '#000000'
+        models:
+          - { id: same-1, name: Same 1 }
 `)
 
 const outDir = await mkdtemp(path.join(os.tmpdir(), 'ai-coded-badge-'))
@@ -38,15 +52,21 @@ const files = async () =>
     .toSorted()
 
 describe('renderBadges', () => {
-  test('makes a badge per label for each service and model', () => {
+  test('makes a badge per label for each service and model, whatever the group', () => {
     const badges = renderBadges(catalog)
     expect(badges.map(badge => [badge.path, badge.title])).toEqual([
+      ['by/claude-code.svg', 'Coded By Claude Code'],
+      ['by/q-a.svg', 'Coded By Q&A <Beta>'],
       ['by/claude.svg', 'Coded By Claude'],
       ['by/claude/claude-opus-5-5.svg', 'Coded By Claude Opus 5.5'],
-      ['by/q-a.svg', 'Coded By Q&A <Beta>'],
+      ['by/same.svg', 'Coded By Same'],
+      ['by/same/same-1.svg', 'Coded By Same 1'],
+      ['with/claude-code.svg', 'Coded With Claude Code'],
+      ['with/q-a.svg', 'Coded With Q&A <Beta>'],
       ['with/claude.svg', 'Coded With Claude'],
       ['with/claude/claude-opus-5-5.svg', 'Coded With Claude Opus 5.5'],
-      ['with/q-a.svg', 'Coded With Q&A <Beta>'],
+      ['with/same.svg', 'Coded With Same'],
+      ['with/same/same-1.svg', 'Coded With Same 1'],
     ])
   })
 
@@ -76,20 +96,39 @@ describe('buildSite', () => {
     const page = await Bun.file(path.join(outDir, 'index.html')).text()
     // the snippets are made from data-base, which ends with a slash
     expect(page).toContain('<html lang="en" data-base="https://example.com/badges/">')
-    expect(page).toContain('![Coded By Claude](https://example.com/badges/by/claude.svg)')
+    expect(page).toContain('![Coded By Claude Code](https://example.com/badges/by/claude-code.svg)')
     for (const badge of badges) {
       expect(page).toContain(`<a class="badge" href="${badge.path}"><img src="${badge.path}" `)
     }
     expect(page).toContain(
       '<a class="badge" href="by/claude.svg"><img src="by/claude.svg" alt="Coded By Claude" width="128" height="20" loading="lazy"></a>',
     )
-    expect(page).toContain('<li data-search="claude opus 5.5 claude anthropic">')
-    expect(page).toContain('<h2>Claude <span class="vendor">Anthropic</span></h2>')
     expect(page).toContain('href="https://github.com/example/badges"')
-    // a vendor named like its service is said once, and names are escaped
-    expect(page).toContain('<h2>Q&amp;A &lt;Beta&gt;</h2>')
+    // names are escaped
     expect(page).toContain('alt="Coded By Q&amp;A &lt;Beta&gt;"')
     expect(page).not.toContain('<Beta>')
+  })
+
+  test('lists each group under its title', async () => {
+    const page = await Bun.file(path.join(outDir, 'index.html')).text()
+    const at = (text: string) => {
+      expect(page).toContain(text)
+      return page.indexOf(text)
+    }
+    // services without models share one card, a row each
+    const agents = at('<h2 class="label">Coding agents</h2>')
+    const list = at('<div class="service plain"')
+    const first = at('<li data-search="claude code anthropic">')
+    const second = at('<li data-search="q&amp;a &lt;beta&gt; q&amp;a inc">')
+    // a service with models has a card of its own, and says its vendor unless it has its name
+    const models = at('<h2 class="label">Models</h2>')
+    const claude = at('<h3>Claude <span class="vendor">Anthropic</span></h3>')
+    const model = at('<li data-search="claude opus 5.5 claude anthropic">')
+    const same = at('<h3>Same</h3>')
+    const positions = [agents, list, first, second, models, claude, model, same]
+    expect(positions).toEqual(positions.toSorted((a, b) => a - b))
+    expect(page.split('class="service plain"')).toHaveLength(2)
+    expect(page.split('<section class="service"')).toHaveLength(3)
   })
 
   test('drops the badges of what left the catalog', async () => {
