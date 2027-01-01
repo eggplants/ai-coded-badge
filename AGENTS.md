@@ -43,4 +43,4 @@ The site is static: `scripts/build.ts` writes `_site/`, and GitHub Pages serves 
 
 ## Workflows
 
-Run `mise run ghalint` after changing `.github/workflows`: it enforces job-level permissions, `timeout-minutes` and `persist-credentials: false`. Pin actions with `mise run pin`.
+Run `mise run ghalint` after changing `.github/workflows`: it enforces job-level permissions, `timeout-minutes` and `persist-credentials: false`. Pin actions with `pinact run -u --min-age 7`.

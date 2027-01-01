@@ -5,7 +5,6 @@ minimum_release_age = "7d"
 bun = "1.5.0"
 ghalint = "1.6.0"
 node = "26"
-pinact = "5.0.2"
 
 [tasks.install]
 description = "Install dependencies and the git pre-commit hook"
@@ -47,10 +46,6 @@ run = "bun run knip"
 [tasks.ghalint]
 description = "Lint the GitHub Actions workflows"
 run = "ghalint run"
-
-[tasks.pin]
-description = "Pin GitHub Actions to commit SHAs"
-run = "pinact run -u --min-age 7"
 
 [tasks.pre-commit]
 description = "Format, then run every check"
